@@ -34,7 +34,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
       <div className="flex flex-1 flex-col p-4 sm:p-6">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 sm:text-lg">
-            {project.name}
+            <Link
+              href={`/projects/${project.id}`}
+              className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+            >
+              {project.name}
+            </Link>
           </h3>
           {project.status && (
             <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${statusStyles[project.status]}`}>
