@@ -6,12 +6,14 @@ import { insights } from './insights';
 import { americanReviewCenter } from './american-review-center';
 import { giftRegistryApi } from './gift-registry-api';
 import { babyRegistry } from './baby-registry';
+import { weddingSites } from './wedding-sites';
 
 export const projects = [
   insights,
   americanReviewCenter,
   giftRegistryApi,
   babyRegistry,
+  weddingSites,
   orleansSearch,
   tgharkerEmail,
   identity,
@@ -27,4 +29,5 @@ export {
   americanReviewCenter,
   giftRegistryApi,
   babyRegistry,
+  weddingSites,
 };
