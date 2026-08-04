@@ -5,6 +5,9 @@ import { BlogPostCard } from '@/components/blog/BlogPostCard';
 export const metadata: Metadata = {
   title: 'Technical Blog',
   description: 'Technical articles and insights from Tyler Harker on software engineering, .NET, and distributed systems.',
+  alternates: {
+    canonical: 'https://tylerharker.com/blog/',
+  },
 };
 
 export default function BlogPage() {

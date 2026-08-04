@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const url = `https://tylerharker.com/blog/${post.slug}`;
+  const url = `https://tylerharker.com/blog/${post.slug}/`;
 
   return {
     title: post.title,
@@ -40,11 +40,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       authors: ['Tyler Harker'],
       tags: post.tags,
       url,
+      images: [
+        {
+          url: '/images/og.png',
+          width: 1200,
+          height: 630,
+          alt: post.title,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: post.title,
       description: post.description,
+      images: ['/images/og.png'],
     },
     alternates: {
       canonical: url,
@@ -86,7 +95,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `https://tylerharker.com/blog/${post.slug}`,
+      '@id': `https://tylerharker.com/blog/${post.slug}/`,
     },
     keywords: post.tags.join(', '),
   };
@@ -173,7 +182,7 @@ export default async function BlogPostPage({ params }: PageProps) {
               <span className="text-sm text-zinc-500 dark:text-zinc-400">Share this article</span>
               <div className="flex gap-2">
                 <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(`https://tylerharker.com/blog/${post.slug}`)}`}
+                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(`https://tylerharker.com/blog/${post.slug}/`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded-full p-2 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors"
@@ -184,7 +193,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                   </svg>
                 </a>
                 <a
-                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`https://tylerharker.com/blog/${post.slug}`)}`}
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`https://tylerharker.com/blog/${post.slug}/`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded-full p-2 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors"

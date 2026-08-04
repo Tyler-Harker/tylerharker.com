@@ -5,6 +5,9 @@ import { ExperienceCard } from '@/components/experience/ExperienceCard';
 export const metadata: Metadata = {
   title: 'Work Experience',
   description: 'Professional work experience and career history of Tyler Harker.',
+  alternates: {
+    canonical: 'https://tylerharker.com/work-experience/',
+  },
 };
 
 export default function ExperiencePage() {

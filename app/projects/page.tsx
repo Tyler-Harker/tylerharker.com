@@ -5,6 +5,9 @@ import { ProjectCard } from '@/components/projects/ProjectCard';
 export const metadata: Metadata = {
   title: 'Projects',
   description: 'Personal and open source projects by Tyler Harker.',
+  alternates: {
+    canonical: 'https://tylerharker.com/projects/',
+  },
 };
 
 export default function ProjectsPage() {

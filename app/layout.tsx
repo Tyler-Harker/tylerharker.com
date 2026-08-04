@@ -27,10 +27,19 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     siteName: 'Tyler Harker',
+    images: [
+      {
+        url: '/images/og.png',
+        width: 1200,
+        height: 630,
+        alt: 'Tyler Harker - Software Engineer',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     creator: '@TylerHarker93',
+    images: ['/images/og.png'],
   },
   robots: {
     index: true,
