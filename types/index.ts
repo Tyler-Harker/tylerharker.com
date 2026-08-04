@@ -10,7 +10,7 @@ export interface Project {
   longDescription?: string;
   technologies: string[];
   features: string[];
-  githubUrl: string;
+  githubUrl?: string;
   demoUrl?: string;
   docsUrl?: string;
   blogLinks?: BlogLink[];
