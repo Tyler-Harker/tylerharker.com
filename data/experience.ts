@@ -25,6 +25,19 @@ export const experiences: Experience[] = [
     ],
     projects: [
       {
+        id: 'verizon-thingassist',
+        client: 'Verizon Wireless',
+        clientUrl: 'https://www.verizon.com/',
+        role: 'Engineering Team Lead',
+        startDate: '2026-09',
+        description: 'Leading development of ThingAssist, Verizon’s new IoT solutions engine.',
+        achievements: [
+          'Led a team of 6 engineers using AI tools to rapidly prototype and develop ThingAssist',
+          'Helped develop an engine designed to reduce the IoT solution development process from 1–2 months to minutes',
+        ],
+        technologies: ['AI-Assisted Development', 'IoT', 'Rapid Prototyping'],
+      },
+      {
         id: 'lexisnexis',
         client: 'LexisNexis',
         clientUrl: 'https://www.lexisnexis.com/',
