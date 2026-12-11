@@ -1,0 +1,55 @@
+{
+  "id": "tylerharker.com",
+  "name": "Tyler Harker",
+  "origin": "https://tylerharker.com",
+  "personalBlog": true,
+  "reader": {
+    "name": "Software developer or distributed systems engineer",
+    "description": "An engineer evaluating .NET, Orleans and distributed-system design decisions who wants concrete implementation details, limitations and tradeoffs.",
+    "knows": [
+      "programming fundamentals",
+      "common software architecture patterns"
+    ],
+    "doesNotKnow": [
+      "the author's project-specific design or operating conditions"
+    ],
+    "hurts": [
+      "unclear implementation advice",
+      "unsupported performance and security claims",
+      "examples that omit important constraints"
+    ]
+  },
+  "voice": "First-person engineering writing grounded in actual work. Explain the problem, implementation, tradeoffs, limitations, and lessons. Humor and personal opinion are welcome when they serve the explanation. Never invent experience, benchmarks, incidents, or sources.",
+  "knownErrors": [
+    {
+      "pattern": "\\b(?:flat fee, unlimited emails|send 10 emails or 10 million\\? same bill)\\b",
+      "message": "Do not promise flat or unlimited email hosting costs; Azure Container Apps billing depends on the plan and usage."
+    },
+    {
+      "pattern": "\\bphysically cannot access another tenant",
+      "message": "A grain key is not an authorization boundary. Explain the actual tenant isolation policy."
+    },
+    {
+      "pattern": "\\b(?:anonymous, first-party visitor IDs|contains no personal information)\\b",
+      "message": "A persistent visitor identifier can link returning visits. Avoid unqualified anonymity and privacy claims."
+    },
+    {
+      "pattern": "\\batomic redemption for free\\b",
+      "message": "One-time state transitions require correct persistence and concurrency handling, not just the Orleans scheduler."
+    }
+  ],
+  "helpfulFloors": null,
+  "restatementLimits": {
+    "copied": 0.5,
+    "paraphrased": 0.75,
+    "lead": 0.75
+  },
+  "overlapCeiling": 0.75,
+  "thresholdNote": "Exploratory editorial review thresholds, not calibrated search-ranking measures.",
+  "advisoryHumanizerRules": [
+    "uniform-rhythm"
+  ],
+  "requireDiagram": false,
+  "requireCover": false,
+  "requireVisibleCover": false
+}

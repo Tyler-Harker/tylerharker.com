@@ -36,6 +36,16 @@ yarn-error.log*
 # vercel
 .vercel
 
+# cloudflare workers
+.wrangler/
+.dev.vars*
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local editorial checker: private upstream snapshot and offline/online audit reports
+/tools/post-checks/vendor/
+/tools/post-checks/UPSTREAM.json
+/tools/post-checks/node_modules/
+/.cache/

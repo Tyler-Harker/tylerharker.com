@@ -2,25 +2,25 @@ import { BlogPost } from '@/types';
 
 export const buildingPrivacyFocusedAnalyticsWithOrleans: BlogPost = {
   slug: 'building-privacy-focused-analytics-with-orleans',
-  title: 'Building a Privacy-Focused Analytics Platform with Microsoft Orleans',
+  title: 'Privacy-Focused Analytics with Orleans',
   description: 'The challenges I faced building TGHarker.Insights - a self-hosted web analytics platform that scales horizontally using Orleans virtual actors.',
   publishedAt: '2026-02-02',
   tags: ['Orleans', '.NET', 'Analytics', 'Architecture', 'PostgreSQL'],
   featured: true,
   content: `
+TGHarker.Insights is a self-hosted analytics project that uses Orleans grains for event processing and dashboard aggregation. A single grain per application was easy to model, but concurrent page views quickly exposed the limitations of that design.
+
 ## Why Build Yet Another Analytics Platform?
 
-Let me be honest: I didn't build TGHarker.Insights because the world desperately needed another analytics tool. I built it because I wanted to push my understanding of Microsoft Orleans to its limits. What better way to stress-test a distributed actor framework than real-time analytics, a domain defined by high write throughput, concurrent access, and complex aggregations?
+I built TGHarker.Insights to push my understanding of Microsoft Orleans. Real-time analytics seemed like a good test because it combines high write throughput with concurrent access and complex aggregations.
 
-The privacy-focused, self-hosted angle was a bonus. But the real motivation was the challenge: could I build something that handles thousands of concurrent page views while maintaining accurate real-time dashboards?
-
-Spoiler: it was harder than I expected.
+Self-hosting also gave me control over what data the platform collects. My goal was to handle concurrent page views while maintaining accurate dashboards, a harder problem than I expected.
 
 ## Challenge 1: Real-Time Tracking at Scale
 
 ### The Naive Approach (That Didn't Work)
 
-My first instinct was straightforward: one grain per application, tracking all analytics for that app.
+My first instinct was to assign one grain to each application and track its analytics there.
 
 \`\`\`csharp
 public interface IApplicationAnalyticsGrain : IGrainWithStringKey
@@ -42,6 +42,8 @@ The solution was to shard analytics across multiple grains. Instead of one grain
 
 \`\`\`mermaid
 flowchart TB
+    accTitle: Sharded analytics ingestion
+    accDescr: A hash-based router distributes incoming page views among analytics shards. Dashboard queries aggregate results from the shards.
     subgraph Incoming["Incoming Events"]
         PV1[Page View 1]
         PV2[Page View 2]
@@ -82,7 +84,7 @@ flowchart TB
 
 Events are distributed across shards using a hash of the visitor ID. This spreads the write load across multiple grains that can process requests in parallel. When querying for real-time stats, we fan out to all shards and aggregate the results.
 
-The trade-off is query complexity. Instead of reading from one grain, dashboard queries now coordinate across many. But writes are the bottleneck in analytics, not reads, so this trade-off makes sense.
+The trade-off is query complexity. Instead of reading from one grain, dashboard queries now coordinate across many. This design made sense for my write-heavy workload, although increased fan-out also adds cost to reads.
 
 \`\`\`csharp
 public interface IAnalyticsShardGrain : IGrainWithStringKey
@@ -135,6 +137,8 @@ Funnel analysis tracks how users progress through a defined sequence of steps. T
 
 \`\`\`mermaid
 flowchart LR
+    accTitle: Example checkout funnel
+    accDescr: Illustrative visitor counts decrease at each step from product view to purchase. The numbers are examples, not measured results.
     subgraph Funnel["Checkout Funnel"]
         A["View Product<br/>1,000 visitors"] --> B["Add to Cart<br/>450 visitors"]
         B --> C["Begin Checkout<br/>280 visitors"]
@@ -181,15 +185,16 @@ Building "privacy-focused" analytics creates genuine tension. Many analytics fea
 
 Traditional analytics use cookies or fingerprinting to identify returning visitors. Both have privacy implications:
 
-- **Cookies** require consent banners and can be blocked
+- **Cookies** can be blocked and raise questions about consent and retention
 - **Fingerprinting** is increasingly detected and blocked by browsers
 
-I chose a middle path: **anonymous, first-party visitor IDs**. On first visit, the JavaScript SDK generates a random UUID stored in localStorage. This ID:
+I chose **pseudonymous, first-party visitor IDs**. On first visit, the JavaScript SDK generates a random UUID stored in localStorage. This ID:
 
-- Stays on the user's device (first-party)
-- Contains no personal information
-- Can be cleared by the user at any time
-- Never leaves the self-hosted server
+- Is stored in the browser and shared with the self-hosted analytics server
+- Does not directly contain a name or email address
+- Can be cleared by the user
+
+A persistent identifier can still be linked to a returning visitor, so this design is not a guarantee of anonymity or privacy compliance.
 
 \`\`\`javascript
 // Simplified SDK logic
@@ -214,11 +219,11 @@ Privacy constraints eliminated some common analytics features:
 
 Some users might want these features. But "privacy-focused" has to mean something, and I drew the line at data that could identify individuals.
 
-## Leveraging TGHarker.Orleans.Search
+## Querying Grains with TGHarker.Orleans.Search
 
 One advantage of building multiple Orleans projects is that they can build on each other. [TGHarker.Orleans.Search](/blog/building-orleans-search-library), the search library I built earlier, turned out to be essential for Insights.
 
-The core problem: Orleans grains are accessed by key, but analytics dashboards need to query by attributes. "Show me all visitors who triggered the signup event" or "Find applications matching this domain" are not questions Orleans answers natively.
+Orleans grains are accessed by key, but analytics dashboards need to query by attributes. "Show me all visitors who triggered the signup event" or "Find applications matching this domain" are not questions Orleans answers natively.
 
 Without Search, I would have needed to maintain separate lookup tables and keep them synchronized manually. Instead, I added \`[Searchable]\` attributes to my state classes and got LINQ queries for free:
 
@@ -253,12 +258,14 @@ The search library eliminated an entire class of infrastructure code I would hav
 
 ## The Aha Moment: Simplify the Write Path
 
-Halfway through development, I had a working system that was way too complex. Analytics grains were doing too much: validating events, computing derived metrics, updating multiple state objects, and triggering side effects.
+Halfway through development, I had a working system that was way too complex. Analytics grains validated events and computed metrics while also updating several state objects and triggering side effects.
 
 My breakthrough was separating concerns more aggressively:
 
 \`\`\`mermaid
 flowchart LR
+    accTitle: Event ingestion and aggregation
+    accDescr: Incoming events are validated and appended to a log, while background processing reads the log and updates aggregate metrics.
     subgraph WritePath["Write Path (Fast)"]
         Event["Incoming Event"]
         Validate["Validate"]
@@ -276,12 +283,12 @@ flowchart LR
     Log --> Compute --> Update
 \`\`\`
 
-The write path became trivial: validate the event and append it to a log. That's it. All the complex aggregation (session detection, funnel progress, cohort updates) happens asynchronously.
+The write path now validates the event and appends it to a log. All the complex aggregation (session detection, funnel progress, cohort updates) happens asynchronously.
 
 This change:
-- Reduced write latency dramatically
-- Made the system more resilient (failed aggregation doesn't lose events)
-- Simplified testing (write path and compute path can be tested independently)
+- Moved aggregation work off the ingestion path
+- Allowed failed aggregation to be retried if the event log is durable
+- Allowed the write path and compute path to be tested independently
 
 ## AI-Assisted Development
 

@@ -2,13 +2,15 @@ import { BlogPost } from '@/types';
 
 export const buildingOrleansSearchLibrary: BlogPost = {
   slug: 'building-orleans-search-library',
-  title: 'Building a Search Library for Microsoft Orleans',
+  title: 'Building a Search Library for Orleans',
   description: 'How I built TGHarker.Orleans.Search - a library that brings automatic indexing and LINQ-based querying to Orleans grains using PostgreSQL full-text search.',
   publishedAt: '2026-01-24',
   tags: ['Orleans', '.NET', 'PostgreSQL', 'Search', 'Source Generators'],
   featured: true,
   content: `
-## The Problem: Finding Grains by State
+Orleans grains are easy to address by key, but finding them by a property such as an email address requires a separate index. I built TGHarker.Orleans.Search to handle that synchronization and expose a familiar LINQ query interface.
+
+## Finding Grains by State
 
 Microsoft Orleans is a fantastic framework for building distributed applications. Grains provide a natural way to model entities with identity-based access patterns. But there's a challenge: **how do you find a grain when you don't know its key?**
 
@@ -44,7 +46,7 @@ Recently, I revisited the problem with fresh eyes and a new tool: **Claude Opus 
 - Debug compilation issues that would have taken hours to track down
 - Generate the boilerplate code patterns that source generators require
 
-The core of TGHarker.Orleans.Search (the source generator, storage decorator, and query provider) came together remarkably fast. It's a testament to how AI-assisted development can unlock projects that were previously too friction-heavy to complete.
+The core of TGHarker.Orleans.Search (the source generator, storage decorator, and query provider) came together remarkably fast. AI assistance reduced the time I spent navigating Roslyn and debugging generated code, which had stalled my earlier attempt.
 
 ## Architecture Overview
 
@@ -52,6 +54,8 @@ The library uses a decorator pattern where a custom grain storage wrapper interc
 
 \`\`\`mermaid
 flowchart TB
+    accTitle: Searchable storage architecture
+    accDescr: An Orleans storage decorator writes grain state through the primary storage provider and maintains a separate search index.
     subgraph Silo["Orleans Silo"]
         Grain[UserGrain]
         Storage[Searchable Storage]
@@ -119,6 +123,8 @@ The source generator produces:
 
 \`\`\`mermaid
 flowchart LR
+    accTitle: Source generator pipeline
+    accDescr: Annotated state types are processed by a C# source generator to produce the indexing and query infrastructure.
     subgraph Input["Your Code"]
         State["[Searchable]<br/>UserState"]
         Props["[Queryable]<br/>Properties"]
@@ -184,6 +190,8 @@ LINQ expressions are translated to SQL at runtime:
 
 \`\`\`mermaid
 flowchart LR
+    accTitle: Grain search query translation
+    accDescr: The query provider translates a LINQ expression into SQL, executes the query and resolves the resulting grain keys.
     A[".Where(x => ...)"] --> B["Parse Tree"]
     B --> C["Build SQL"]
     C --> D["Execute Query"]
@@ -202,6 +210,8 @@ Supported operations include:
 
 \`\`\`mermaid
 sequenceDiagram
+    accTitle: State write and index update
+    accDescr: A grain writes state through its storage decorator, which coordinates primary persistence and search index updates.
     participant G as UserGrain
     participant S as SearchableGrainStorage
     participant P as Primary Storage
@@ -266,6 +276,8 @@ var builder = Host.CreateDefaultBuilder(args)
 
 \`\`\`mermaid
 flowchart TB
+    accTitle: Search library packages
+    accDescr: The packages separate shared attributes and interfaces, core search behavior, source generation and PostgreSQL support.
     subgraph Packages["NuGet Packages"]
         Abstractions["TGHarker.Orleans.Search.Abstractions<br/><i>Attributes & Interfaces</i>"]
         Core["TGHarker.Orleans.Search<br/><i>Query Provider & Storage</i>"]
@@ -298,7 +310,7 @@ Future plans:
 
 ## Conclusion
 
-TGHarker.Orleans.Search bridges the gap between Orleans' identity-based access model and the need to query grains by their state. By leveraging source generators and the decorator pattern, it provides a seamless developer experience with minimal configuration.
+TGHarker.Orleans.Search bridges the gap between Orleans' identity-based access model and the need to query grains by their state. Source generators and a storage decorator handle much of the indexing infrastructure so application code can focus on queries.
 
 The library is open source and available on [GitHub](https://github.com/Tyler-Harker/TGHarker.Orleans.Search) and [NuGet](https://www.nuget.org/packages/TGHarker.Orleans.Search).
 

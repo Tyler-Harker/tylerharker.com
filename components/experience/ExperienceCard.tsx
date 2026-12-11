@@ -11,7 +11,7 @@ function formatDate(dateStr: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
-function PositionItem({ position, isFirst }: { position: Position; isFirst: boolean }) {
+function PositionItem({ position }: { position: Position }) {
   const isCurrent = !position.endDate;
 
   return (
@@ -96,7 +96,7 @@ export function ExperienceCard({ experience }: ExperienceCardProps) {
             </h4>
             <div>
               {experience.positions.map((position, index) => (
-                <PositionItem key={index} position={position} isFirst={index === 0} />
+                <PositionItem key={index} position={position} />
               ))}
             </div>
           </div>

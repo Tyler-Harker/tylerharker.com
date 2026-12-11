@@ -1,0 +1,8 @@
+{
+ "name":"Generic editorial project",
+ "reader":{"name":"Prospective customer","description":"A reader making a practical decision about the subject of this article.","knows":["their own problem"],"doesNotKnow":["the author's internal terminology"],"hurts":["unclear choices and unsupported claims"]},
+ "voice":"Plain, specific, evidence-backed writing for the reader. Never invent work, people, results, quotes, or dates.",
+ "knownErrors":[],"helpfulFloors":null,
+ "restatementLimits":{"copied":0.5,"paraphrased":0.75,"lead":0.75},"overlapCeiling":0.75,
+ "thresholdNote":"Exploratory local review policies; configure and calibrate per project."
+}

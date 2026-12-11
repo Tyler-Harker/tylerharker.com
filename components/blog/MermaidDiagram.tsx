@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import mermaid from 'mermaid';
 
 interface MermaidDiagramProps {
@@ -106,21 +106,25 @@ function initializeMermaid(isDark: boolean) {
   });
 }
 
+function subscribeToColorScheme(onChange: () => void) {
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  mediaQuery.addEventListener('change', onChange);
+  return () => mediaQuery.removeEventListener('change', onChange);
+}
+
+function getColorScheme() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function getServerColorScheme() {
+  return false;
+}
+
 export function MermaidDiagram({ chart }: MermaidDiagramProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
-  const [isDark, setIsDark] = useState(false);
-
-  // Detect dark mode
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    setIsDark(mediaQuery.matches);
-
-    const handler = (e: MediaQueryListEvent) => setIsDark(e.matches);
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
-  }, []);
+  const isDark = useSyncExternalStore(subscribeToColorScheme, getColorScheme, getServerColorScheme);
 
   // Render diagram when chart or theme changes
   useEffect(() => {

@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { MermaidDiagram } from './MermaidDiagram';
-import { TOCItem, generateId, extractTOC, calculateReadingTime } from '@/lib/blog-utils';
+import { TOCItem, generateId, calculateReadingTime } from '@/lib/blog-utils';
 
 interface BlogContentProps {
   content: string;

@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tylerharker-com",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "tylerharker.com",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./out",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

@@ -2,13 +2,17 @@ import { BlogPost } from '@/types';
 
 export const buildingIdentityProviderWithOrleans: BlogPost = {
   slug: 'building-identity-provider-with-orleans',
-  title: 'What I Learned Building My Own Identity Provider',
-  description: 'Building a multi-tenant OAuth2/OIDC identity provider with Microsoft Orleans and TGHarker.Orleans.Search. Lessons learned about token signing, tenant isolation, and why rolling your own auth teaches you more than using Auth0 ever could.',
+  title: 'Building an Identity Provider with Orleans',
+  description: 'Lessons from building an OAuth 2.0 and OpenID Connect identity provider with Orleans, including tenant boundaries, token handling and testing.',
   publishedAt: '2026-01-27',
   tags: ['Orleans', '.NET', 'OAuth2', 'OIDC', 'Identity', 'Security'],
   featured: true,
   content: `
-## The Origin Story: Why Build Your Own Identity Provider?
+I built TGHarker.Identity to understand how a multi-tenant OAuth 2.0 and OpenID Connect provider could fit into an Orleans application. Modeling identity as grains made state management easier to reason about, but it did not eliminate the security obligations of an identity provider.
+
+These examples reflect a learning project rather than a production authentication guide. For production, prefer a maintained, independently reviewed identity implementation.
+
+## Why Build Your Own Identity Provider?
 
 "Don't roll your own auth."
 
@@ -16,7 +20,7 @@ It's good advice. I've given this advice. I've nodded sagely when others gave th
 
 In my defense, I had reasons. Good reasons. Or at least reasons that seemed good at 2 AM while debugging RSA key serialization.
 
-The truth is, I've been building distributed systems with Microsoft Orleans for years, and I kept running into the same problem: **identity doesn't fit neatly into the Orleans model**. Commercial identity providers like Auth0 or Azure AD B2C are fantastic, but they're external services that don't integrate naturally with Orleans' actor-based architecture. I wanted identity to be part of my Orleans cluster, not bolted on from the outside.
+I've been building distributed systems with Microsoft Orleans for years, and I wanted identity to fit naturally into that architecture. Commercial identity providers like Auth0 or Azure AD B2C are fantastic, but they're external services that don't integrate naturally with Orleans' actor-based architecture. I wanted identity to be part of my Orleans cluster, not bolted on from the outside.
 
 ## The Problem Space: Multi-Tenancy Is Harder Than It Sounds
 
@@ -55,20 +59,18 @@ Each tenant is a grain. Each user is a grain. Each OAuth2 client is a grain. The
 - User: \`user:{tenantId}:{userId}\`
 - Client: \`client:{tenantId}:{clientId}\`
 
-This isn't just organizational; it's **isolation by design**. A user grain physically cannot access another tenant's data because the grain activation is scoped to its key.
+The key structure helps organize tenant state. It is not an authorization boundary; the application still has to validate tenant access and enforce isolation throughout its data and request paths.
 
 ## Struggle #1: Token Signing Without Crying
 
-OAuth2 access tokens need to be signed. The industry standard is RSA256 (RS256), which means:
+For the JWT access tokens in this project, I chose RS256, a signature algorithm using RSA and SHA-256. The simplified signing flow is:
 
 1. Generate an RSA key pair
 2. Sign tokens with the private key
 3. Publish the public key at \`/.well-known/jwks.json\`
 4. Clients verify tokens using the public key
 
-Sounds simple. It is not simple.
-
-RSA keys in .NET are... finicky. You've got \`RSA\`, \`RSACryptoServiceProvider\`, \`RSACng\`, and they all behave slightly differently depending on the platform. Cross-platform key serialization is a minefield.
+The process sounds simple until you have to work with RSA keys across platforms. You've got \`RSA\`, \`RSACryptoServiceProvider\`, \`RSACng\`, and they all behave slightly differently depending on the platform. Cross-platform key serialization is a minefield.
 
 After much trial and error (and swearing), here's the approach that works:
 
@@ -127,6 +129,8 @@ The OAuth2 Authorization Code flow looks simple in diagrams:
 
 \`\`\`mermaid
 sequenceDiagram
+    accTitle: Authorization flow overview
+    accDescr: A client, identity provider and protected API interact during sign-in and access to a resource. This is a simplified conceptual flow.
     participant User
     participant Client
     participant AuthServer
@@ -165,7 +169,7 @@ public interface IAuthorizationCodeGrain : IGrainWithStringKey
 
 Authorization codes are grains keyed by the code value itself. When you redeem a code, the grain marks itself as used and returns the associated data. If you try to redeem it again, it's already invalidated.
 
-Orleans' single-threaded grain activation model means we get atomic redemption for free: no race conditions, no double-spend attacks.
+Orleans helps serialize work on a grain, but one-time redemption still depends on correct persistence and concurrency behavior. The application must enforce that invariant even when failures or retries occur.
 
 ## Struggle #3: PKCE (Proof Key for Code Exchange)
 
@@ -202,9 +206,9 @@ public static class PkceValidator
 }
 \`\`\`
 
-The gotcha? **Base64Url encoding, not Base64**. Standard Base64 uses \`+\` and \`/\` which aren't URL-safe. Base64Url uses \`-\` and \`_\` instead, and strips padding. Get this wrong and your PKCE validation fails mysteriously.
+The encoding detail I missed was the distinction between **Base64Url and Base64**. Standard Base64 uses \`+\` and \`/\` which aren't URL-safe. Base64Url uses \`-\` and \`_\` instead, and strips padding. Get this wrong and your PKCE validation fails mysteriously.
 
-I got this wrong. For longer than I'd like to admit.
+I spent more time than I'd like to admit debugging that difference.
 
 ## The Architecture That Emerged
 
@@ -212,6 +216,8 @@ After all the struggles, here's the architecture:
 
 \`\`\`mermaid
 flowchart TB
+    accTitle: Identity provider architecture
+    accDescr: Client applications call an ASP.NET Core identity service that coordinates Orleans grains backed by persistent storage and a search index.
     subgraph Clients["Client Applications"]
         SPA["SPA<br/>(React/Vue)"]
         Mobile["Mobile App"]
@@ -260,9 +266,9 @@ flowchart TB
 
 ## Struggle #4: Refresh Token Rotation
 
-Refresh tokens are long-lived (30 days in our case), which makes them attractive targets. If an attacker steals a refresh token, they can mint new access tokens indefinitely.
+Refresh tokens can remain usable for much longer than access tokens, which makes protecting them important. Their validity depends on expiration, revocation and the authorization server's policy.
 
-The solution is **refresh token rotation**: every time you use a refresh token, you get a new one back, and the old one is invalidated.
+One defense is **refresh token rotation**, which replaces the previous refresh token on use.
 
 \`\`\`csharp
 public async Task<TokenResponse> RefreshAsync(string refreshToken)
@@ -286,7 +292,7 @@ public async Task<TokenResponse> RefreshAsync(string refreshToken)
 }
 \`\`\`
 
-If an attacker and legitimate user both try to use the same refresh token, one of them will fail, and that failure is a signal that the token family might be compromised.
+This example only illustrates token replacement. The full design needs to enforce client binding, expiration and reuse handling. See [OAuth 2.0 Security Best Current Practice](https://www.rfc-editor.org/rfc/rfc9700.html) for current guidance.
 
 **Dad joke break:** I told my refresh token it was being replaced. It didn't take it well. Said it felt like it was being rotated out of the relationship.
 
@@ -319,7 +325,7 @@ Rate limit grains are keyed by IP or user ID. Orleans ensures all requests for t
 
 Building an identity provider taught me more about security than any certification could:
 
-1. **OAuth2 is a framework, not a protocol**: There are many valid implementations, and subtle differences matter
+1. **OAuth 2.0 defines an authorization framework.** Implementation details and the security properties of individual flows matter
 2. **Cryptography is about details**: Base64 vs Base64Url cost me hours
 3. **Distributed identity is hard**: But Orleans makes it tractable
 4. **Standards exist for reasons**: Every "why do I need this?" turned into "oh, that's why"
@@ -332,7 +338,7 @@ Building an identity provider taught me more about security than any certificati
 - **Refresh Token** (30 days): Long enough for mobile apps to stay logged in
 - **Authorization Code** (5 min): As short as practical to prevent interception
 
-These are configurable per-tenant, because different applications have different security requirements. A banking app might want 15-minute access tokens; a social app might be fine with 24 hours.
+These are configurable per-tenant, because different applications have different security requirements. Token lifetime choices depend on the application's risk and session requirements.
 
 ## The OIDC Discovery Document
 
@@ -373,7 +379,7 @@ Honestly? For learning, absolutely. I understand OAuth2 and OIDC at a level I ne
 
 The project also validated my approach to building tools. Using Orleans alongside my TGHarker.Orleans.Search library felt natural, and it was satisfying to see my own tools pay off in a real project. There's something rewarding about building infrastructure that makes your next project easier.
 
-For production use? That's more nuanced. TGHarker.Identity is battle-tested enough for my own projects, but identity is a liability. When (not if) there's a security issue, you're on the hook.
+For production, I would be much more cautious. Using TGHarker.Identity in my own projects is not a substitute for independent security review, ongoing maintenance and testing.
 
 ## What I Learned
 
@@ -381,9 +387,9 @@ This project taught me more than I expected:
 
 1. **OAuth2 is more complex than it appears**: The spec is readable; the implementation details are not. Every "simple" flow has a dozen edge cases around error handling, token validation, and client authentication methods.
 
-2. **Security is in the details**: Base64 vs Base64Url. Timing-safe string comparison. Constant-time password validation. These aren't optional optimizations; they're the difference between secure and vulnerable.
+2. **Security is in the details.** Encoding, comparison behavior and password verification all need careful testing and established cryptographic libraries.
 
-3. **Grains map naturally to identity primitives**: Users, tenants, clients, tokens. Each has a clear identity and lifecycle that fits Orleans perfectly. The single-threaded activation model eliminates entire classes of race conditions.
+3. **Grains map naturally to identity primitives.** Users, tenants, clients and tokens each have a lifecycle that fits Orleans. Concurrency and persistence still need explicit tests.
 
 4. **Test with real clients early**: Postman isn't enough. Real SPAs handle redirects differently. Mobile apps have their own quirks with deep links. I found bugs in my implementation only after testing with actual applications.
 
@@ -397,7 +403,7 @@ If I started over, I'd change a few things:
 
 2. **Build the admin dashboard earlier**: Managing tenants and clients through direct database edits was painful. A basic CRUD interface would have saved hours of debugging "why isn't this client working?"
 
-3. **Add comprehensive logging from day one**: Security issues are easier to diagnose when you can trace the exact flow of a failed authentication. I added structured logging late and wished I'd done it sooner.
+3. **Add structured logging from day one.** Security issues are easier to diagnose when you can trace a failed authentication without recording credentials or tokens. I added structured logging late and wished I'd done it sooner.
 
 4. **Write integration tests before unit tests**: For auth flows, the integration between components matters more than individual unit behavior. A test that exercises the full /authorize -> /token flow catches more real bugs.
 

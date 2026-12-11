@@ -1,0 +1,19 @@
+{
+  "name": "@tylerharker/post-checks",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "verify:vendor": "node verify-vendor.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "gray-matter": "4.0.3",
+    "js-yaml": "3.15.2",
+    "marked": "18.0.9",
+    "parse5": "8.0.1"
+  }
+}

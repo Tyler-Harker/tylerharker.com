@@ -2,13 +2,17 @@ import { BlogPost } from '@/types';
 
 export const selfHostingEmailWithOrleans: BlogPost = {
   slug: 'self-hosting-email-with-orleans',
-  title: 'Building a Self-Hosted Email Platform: How Orleans and Search Solved My Monolithic Nightmare',
-  description: 'How we built TGHarker.Email by leveraging Microsoft Orleans and TGHarker.Orleans.Search to avoid $80-$300/month in email costs. A tale of struggles, distributed systems, and why you should think twice before trusting SendGrid with your email.',
+  title: 'Self-Hosting Email with Orleans',
+  description: 'How I built TGHarker.Email with Orleans and PostgreSQL search, and what I learned about mailbox permissions, hosting costs and distributed state.',
   publishedAt: '2026-01-26',
   tags: ['Orleans', '.NET', 'Email', 'Distributed Systems', 'Cost Optimization'],
   featured: true,
   content: `
-## The Origin Story: A Custom Domain Email Problem
+I wanted email addresses on a domain I already owned without adding a subscription for each family member. That led me to build TGHarker.Email and use TGHarker.Orleans.Search for mailbox queries.
+
+The project became an experiment in distributed state management, but self-hosting also means taking responsibility for delivery, security and uptime.
+
+## Email for My Own Domain
 
 I own the domain **harker.dev**, a pretty cool personal domain I use for professional stuff. Like many domain owners, I wanted to create email addresses for my family members under this domain.
 
@@ -18,31 +22,17 @@ For four family members, that's **$32/month, or $384/year** just to give them @h
 
 This is where the engineer brain kicks in: "Wait... I can run my own mail server, right?"
 
-The answer is yes, but the follow-up is "should you?" That's what this project is really about.
+Running my own mail platform was possible, but I had to weigh the operational cost against the subscriptions.
 
-## The Problem: Email Economics Are Bonkers
+## Comparing Email Hosting Costs
 
-But here's what really got me: Office 365.
+I also looked at Microsoft 365, where the cost depends on the plan and the number of mailboxes.
 
-If you use Microsoft 365 as your email provider (which many businesses do), you're paying **$6-12 per user per month** for email alone. For a family of four using @harker.dev addresses, that's $24-48/month just for email.
+Hosted mailboxes and transactional email services solve different problems. A sending service can handle delivery for an application without providing an inbox for each family member. Costs depend on the plan, sending volume and features.
 
-And that's before considering third-party email services:
+For self-hosting, my rough estimate was $50–100 per month for compute and $15–30 for PostgreSQL, before storage and other charges. These were planning estimates, not verified bills or current quotes. [Azure Container Apps billing](https://learn.microsoft.com/azure/container-apps/billing) varies by plan and resource usage, so the cost of handling additional traffic is not fixed.
 
-**Per-Email Sending Services:**
-- **SendGrid**: $0.001 - $0.003 per email
-- **Mailgun**: $0.80 per 1,000 emails ($80 per 100,000)
-- **Amazon SES**: $0.10 per 1,000 emails ($10 per 100,000)
-- **Postmark**: $1.25 per 1,000 emails ($125 per 100,000)
-
-If you're running any kind of application that sends transactional emails, notifications, or newsletters, these costs add up fast. At scale, sending 100,000 emails/month could easily cost $80-$300+ just for email delivery.
-
-**Compare that to self-hosting:**
-
-A basic Azure Container Apps deployment costs roughly $50-100/month for compute. PostgreSQL for search indexing adds maybe $15-30/month. Storage for email blobs is negligible.
-
-**Total: $65-130/month, flat fee, unlimited emails.**
-
-Send 10 emails or 10 million? Same bill. This is the kind of economics that keeps an engineer awake at night (the good kind).
+Self-hosting also means budgeting for backups, monitoring, delivery reputation and time spent maintaining the platform.
 
 ## Struggle #1: "We Need Distributed Architecture, Right?"
 
@@ -59,7 +49,7 @@ Orleans is fantastic for this problem space:
 
 **But here's the painful truth:** Building with Orleans means thinking about eventual consistency, grain activation patterns, and storage providers. It adds complexity early. For a weekend project, I'd just built a distributed system that didn't exist yet.
 
-Did we need it? Probably not immediately. But did we want it? Absolutely.
+We didn't need distributed processing immediately, but I wanted to learn how Orleans would behave as the workload grew.
 
 ## Struggle #2: "How Do We Find an Email?"
 
@@ -81,9 +71,7 @@ I'd been down this road before with my earlier Orleans.Indexing library three ye
 
 Then I remembered: **I'd literally just built TGHarker.Orleans.Search**. Perfect timing.
 
-## Solution: Combining Two Libraries
-
-Here's where the architecture gets beautiful:
+## Combining Orleans with Search
 
 We use **Orleans grains** to manage email state (the email itself, metadata, folder organization), and **TGHarker.Orleans.Search** to index searchable properties:
 
@@ -123,7 +111,7 @@ The search library returns grain keys, Orleans activates those grains, and boom:
 
 ## Struggle #3: Multi-Tenancy and Shared Mailboxes
 
-Building for one user is easy. Building for users to share mailboxes with granular permissions? That's where I learned humility.
+Building for one user was straightforward. Shared mailboxes introduced a separate authorization problem because different users need different permissions.
 
 A user should be able to:
 - Create multiple mailboxes
@@ -144,13 +132,13 @@ public interface IMailboxGrain : IGrain
 
 Each mailbox grain manages its own permission state. When a user tries to access an email, the mailbox grain is activated first to verify permissions. Orleans handles the distributed state management automatically.
 
-**The beautiful part:** When we scale to multiple silos, Orleans' grain placement strategies ensure that related grains (mailbox + emails in that mailbox) tend to activate on the same silo, reducing network hops.
+Keeping related grains close together could reduce network hops, but placement depends on the configured Orleans strategy. I would measure that behavior before relying on it.
 
 ## Struggle #4: Local Development Should Not Feel Like War
 
 Setting up a real email service locally is painful. PostgreSQL, blob storage emulator, message queues - it's a DevOps nightmare.
 
-Enter **.NET Aspire** (formerly .NET Aspire), which lets you orchestrate the entire stack locally:
+I used **.NET Aspire** to orchestrate the stack locally:
 
 \`\`\`bash
 dotnet run --project src/TGHarker.Emails.AppHost
@@ -163,11 +151,11 @@ This single command starts:
 - Email API
 - Dashboard for monitoring
 
-One command. Everything works. I've never felt such joy.
+Starting the dependencies together made it much easier to test the system locally.
 
 ## Struggle #5: JWT Tokens and the Art of Not Getting Hacked
 
-Authentication should be straightforward. Spoiler: it's not.
+Authentication in a distributed application involved more than issuing JWTs. I also had to think about password storage and session revocation.
 
 We implemented:
 - JWT token generation on login
@@ -180,9 +168,9 @@ The tricky part? In a distributed system, tokens need to be stateless (no databa
 1. Short-lived access tokens (15 minutes)
 2. Longer-lived refresh tokens (7 days)
 3. Refresh tokens are tracked in a grain for revocation
-4. If you need immediate revocation, refresh token rotation prevents old tokens from being useful
+4. Refresh token rotation helps protect the refresh flow; already-issued access tokens have their own validity window
 
-Is it bulletproof? Probably not. But it's reasonable and maintainable.
+This design still needs thorough security testing before it can be trusted in production.
 
 ## The Architecture That Almost Broke My Brain
 
@@ -190,6 +178,8 @@ Here's a simplified view of how everything fits together:
 
 \`\`\`mermaid
 flowchart TB
+    accTitle: Email platform architecture
+    accDescr: Web and mobile clients call an ASP.NET Core API, which coordinates email, mailbox and user grains with Azure Storage and PostgreSQL search.
     subgraph Client["Client"]
         Web["Web App<br/>(Next.js)"]
         Mobile["Mobile Client"]
@@ -226,11 +216,11 @@ flowchart TB
     Search -.->|Query Results| Gateway
 \`\`\`
 
-Each layer is independently scalable. If emails are piling up, scale email silos. If authentication is the bottleneck, scale API pods. Orleans manages the complexity.
+The layers can scale separately in principle. Actual throughput depends on grain placement, persistence, indexing and the workload, so the diagram is a design overview rather than a performance guarantee.
 
 ## The Unexpected Benefit: Orleans.Search Validation
 
-Building TGHarker.Email forced me to actually use TGHarker.Orleans.Search in a real scenario. This was incredibly valuable because:
+Building TGHarker.Email forced me to actually use TGHarker.Orleans.Search in a real scenario. That experience exposed three problems:
 
 1. **I found bugs in my own library** - Nothing humbles you faster than trying to use your own code in production
 2. **I understood the pain points** - Full-text search in PostgreSQL is powerful but needs thoughtful indexing
@@ -260,15 +250,15 @@ This Azure Developer CLI command:
 
 Is it perfect? No. The Container Apps dashboard is less informative than I'd like. But it works and scales gracefully.
 
-## The Shocking Truth: It Actually Works
+## What Worked and What Remains Untested
 
 After weeks of struggles, debugging Orleans grain activation issues, fighting with source generators, and questioning my life choices, I had a working email platform.
 
-Can it send millions of emails? We haven't tested at scale yet. But architecturally, it should. Orleans' distributed nature means we can add silos as needed.
+I haven't load-tested the platform at that scale. Adding silos is an architectural option, not proof that the platform can deliver millions of emails reliably.
 
-Will it save me money? For now, yes. For a small deployment running a few thousand emails per month, self-hosting costs less than SendGrid's cheapest tier.
+Whether it saves money depends on actual resource usage, delivery volume and the time I spend maintaining the system. I don't have a like-for-like cost comparison to establish that yet.
 
-Is it worth the complexity? That's the million-dollar question. For a learning project and proof-of-concept, absolutely. For production? Maybe. It depends on whether you value cost savings more than paying for someone else's operational headache.
+For me, the learning project justified the complexity. A production decision would require measured costs and reliability alongside the operational burden of maintaining an email service.
 
 ## Lessons Learned
 
@@ -297,7 +287,7 @@ If you're crazy enough to try self-hosting email, or if you're just curious abou
 
 My spouse asked me yesterday, "So how much money are you actually saving?"
 
-"Well," I said, "the time I spent building this project cost about $50,000 in lost billable hours, but we're saving $100/month, so we break even in 500 years!"
+"Well," I said, "the time I spent building this project cost about $50,000 in lost billable hours, but we're saving $100/month, so we break even in about 42 years!"
 
 They walked away again.
 
