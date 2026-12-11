@@ -33,9 +33,10 @@ export const experiences: Experience[] = [
         description: 'Leading development of ThingAssist, Verizon’s new IoT solutions engine.',
         achievements: [
           'Led a team of 6 engineers using AI tools to rapidly prototype and develop ThingAssist',
+          'Explored generative UI concepts and AI agent harnesses using Microsoft Agent Framework',
           'Helped develop an engine designed to reduce the IoT solution development process from 1–2 months to minutes',
         ],
-        technologies: ['AI-Assisted Development', 'IoT', 'Rapid Prototyping'],
+        technologies: ['Microsoft Agent Framework', 'Generative UI', 'Agent Harnesses', 'AI-Assisted Development', 'IoT', 'Rapid Prototyping'],
       },
       {
         id: 'lexisnexis',
