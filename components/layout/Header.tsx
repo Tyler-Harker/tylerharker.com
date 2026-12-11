@@ -17,7 +17,7 @@ export function Header() {
         </Link>
 
         {/* Desktop navigation */}
-        <ul className="hidden gap-6 sm:flex">
+        <ul className="hidden gap-5 md:flex">
           {navLinks.map((link) => (
             <li key={link.href}>
               <Link
@@ -37,7 +37,7 @@ export function Header() {
         {/* Mobile menu button */}
         <button
           type="button"
-          className="inline-flex items-center justify-center rounded-md p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 sm:hidden"
+          className="inline-flex items-center justify-center rounded-md p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 md:hidden"
           onClick={() => setIsMenuOpen(!isMenuOpen)}
           aria-expanded={isMenuOpen}
           aria-label="Toggle menu"
@@ -56,7 +56,7 @@ export function Header() {
 
       {/* Mobile menu */}
       {isMenuOpen && (
-        <div className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 sm:hidden">
+        <div className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 md:hidden">
           <ul className="space-y-1 px-4 py-3">
             {navLinks.map((link) => (
               <li key={link.href}>

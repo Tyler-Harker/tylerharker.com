@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { profile } from '@/data/profile';
 import { blogPosts } from '@/data/blog';
-import { projects } from '@/data/projects';
+import { projects, americanReviewCenter, americanJunkServices } from '@/data/projects';
 import { BlogPostCard } from '@/components/blog/BlogPostCard';
 import { ProjectCard } from '@/components/projects/ProjectCard';
 
@@ -71,6 +71,29 @@ export default function HomePage() {
           >
             GitHub
           </a>
+        </div>
+      </section>
+
+      <section className="mt-12 sm:mt-16">
+        <h2 className="mb-4 text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+          Websites
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[americanReviewCenter, americanJunkServices].map((website) => website.demoUrl && (
+            <a
+              key={website.id}
+              href={website.demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-blue-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-blue-500"
+            >
+              <span className="flex items-center justify-between gap-3 text-base font-semibold text-zinc-900 group-hover:text-blue-600 dark:text-zinc-100 dark:group-hover:text-blue-400">
+                {website.name}
+                <span aria-hidden="true">↗</span>
+              </span>
+              <span className="mt-2 block text-sm text-zinc-600 dark:text-zinc-400">{website.description}</span>
+            </a>
+          ))}
         </div>
       </section>
 

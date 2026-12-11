@@ -12,4 +12,5 @@ export const navLinks: NavLink[] = [
   { href: '/work-experience', label: 'Work Experience' },
   { href: '/projects', label: 'Projects' },
   { href: '/blog', label: 'Technical Blog' },
+  { href: '/personal-blog', label: 'Personal Blog' },
 ];
